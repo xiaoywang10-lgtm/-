@@ -46,6 +46,8 @@
 
     .app { width: min(100%, 1120px); position: relative; z-index: 1; }
     .topbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+    .topbar-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+    .header-start { flex: 0 0 auto; white-space: nowrap; }
     .eyebrow { color: var(--cyan); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 7px; }
     h1 { margin: 0; font-size: clamp(30px, 4vw, 48px); letter-spacing: -.04em; line-height: .98; }
     .subtitle { color: var(--muted); margin: 10px 0 0; font-size: 14px; }
@@ -105,6 +107,7 @@
     @media (max-width: 520px) {
       body { padding: 20px 11px; }
       .topbar { align-items: flex-start; flex-direction: column; }
+      .topbar-actions { align-items: flex-start; }
       .game-card { padding: 12px; border-radius: 20px; }
       .hud { margin-bottom: 11px; }
       .score-group { gap: 12px; }
@@ -123,7 +126,10 @@
         <h1>霓虹贪吃蛇</h1>
         <p class="subtitle">吃掉能量点，越过自己的尾巴，刷新你的最高分。</p>
       </div>
-      <div><span class="kbd">方向键</span> <span class="kbd">WASD</span> 控制移动</div>
+      <div class="topbar-actions">
+        <button class="primary header-start" id="headerStartButton">开始游戏</button>
+        <div><span class="kbd">方向键</span> <span class="kbd">WASD</span> 控制移动</div>
+      </div>
     </header>
 
     <section class="layout">
@@ -193,6 +199,7 @@
     const overlayText = document.getElementById('overlayText');
     const overlayButton = document.getElementById('overlayButton');
     const startButton = document.getElementById('startButton');
+    const headerStartButton = document.getElementById('headerStartButton');
     const pauseButton = document.getElementById('pauseButton');
     const restartButton = document.getElementById('restartButton');
 
@@ -292,7 +299,7 @@
       if (map[e.key]) { e.preventDefault(); setDirection(map[e.key]); }
     });
     document.querySelectorAll('[data-dir]').forEach(btn => btn.addEventListener('click', () => setDirection(btn.dataset.dir)));
-    startButton.addEventListener('click', start); overlayButton.addEventListener('click', () => { reset(); start(); }); pauseButton.addEventListener('click', togglePause); restartButton.addEventListener('click', () => { clearTimeout(timer); reset(); overlayTitle.textContent = '准备好了吗？'; overlayText.textContent = '使用方向键或 WASD 操控小蛇。吃到能量点后，速度会越来越快。'; overlayButton.textContent = '开始游戏'; overlay.classList.remove('hidden'); });
+    startButton.addEventListener('click', start); headerStartButton.addEventListener('click', start); overlayButton.addEventListener('click', () => { reset(); start(); }); pauseButton.addEventListener('click', togglePause); restartButton.addEventListener('click', () => { clearTimeout(timer); reset(); overlayTitle.textContent = '准备好了吗？'; overlayText.textContent = '使用方向键或 WASD 操控小蛇。吃到能量点后，速度会越来越快。'; overlayButton.textContent = '开始游戏'; overlay.classList.remove('hidden'); });
 
     reset();
     setInterval(() => { if (running && !paused) draw(); }, 90);
