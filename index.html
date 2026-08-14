@@ -87,6 +87,7 @@
     .divider { height: 1px; background: var(--line); margin: 20px 0; }
     .mode-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; line-height: 1.45; cursor: pointer; }
     .mode-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--cyan); cursor: pointer; flex: 0 0 auto; }
+    .mode-option select { min-width: 92px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: #121a30; font: inherit; cursor: pointer; }
     .legend { display: grid; gap: 10px; font-size: 12px; color: var(--muted); }
     .legend-row { display: flex; align-items: center; gap: 10px; }
     .dot { width: 11px; height: 11px; border-radius: 50%; }
@@ -177,7 +178,16 @@
           <div class="tip"><span class="tip-icon">!</span><span>撞到墙壁或自己的身体，游戏立即结束。</span></div>
         </div>
         <div class="divider"></div>
-        <h3>游戏模式</h3>
+        <h3>游戏设置</h3>
+        <label class="mode-option" for="difficultySelect">
+          <span>游戏难度 <small>影响蛇的初始移动速度</small></span>
+          <select id="difficultySelect" aria-label="选择游戏难度">
+            <option value="easy">轻松</option>
+            <option value="normal" selected>标准</option>
+            <option value="hard">挑战</option>
+          </select>
+        </label>
+        <div class="divider"></div>
         <label class="mode-option" for="wrapMode">
           <span>穿墙模式 <small>从边缘穿出后会在另一侧出现</small></span>
           <input id="wrapMode" type="checkbox" role="switch" aria-label="开启穿墙模式" />
@@ -211,11 +221,18 @@
     const pauseButton = document.getElementById('pauseButton');
     const restartButton = document.getElementById('restartButton');
     const wrapMode = document.getElementById('wrapMode');
+    const difficultySelect = document.getElementById('difficultySelect');
+    const difficulties = {
+      easy: {label: '轻松', baseDelay: 190, minDelay: 95},
+      normal: {label: '标准', baseDelay: 150, minDelay: 65},
+      hard: {label: '挑战', baseDelay: 110, minDelay: 45}
+    };
 
-    let snake, food, direction, nextDirection, score, best, running, paused, timer, level, wrapEnabled;
+    let snake, food, direction, nextDirection, score, best, running, paused, timer, level, wrapEnabled, difficulty;
     best = Number(localStorage.getItem('neon-snake-best') || 0);
     bestEl.textContent = best;
     wrapEnabled = wrapMode.checked;
+    difficulty = difficultySelect.value;
 
     function reset() {
       snake = [{x: 12, y: 12}, {x: 11, y: 12}, {x: 10, y: 12}];
@@ -233,6 +250,7 @@
     }
 
     function updateStatus(title, text) { statusTitle.textContent = title; statusText.textContent = text; }
+    function gameStatus(note = '保持专注') { return `${difficulties[difficulty].label} · 等级 ${level} · ${note}`; }
 
     function setDirection(dir) {
       if (!running || paused) return;
@@ -245,11 +263,15 @@
       if (running && !paused) return;
       if (!running) reset();
       running = true; paused = false; overlay.classList.add('hidden');
-      updateStatus('游戏中', `等级 ${level} · 保持专注`);
+      updateStatus('游戏中', gameStatus());
       pauseButton.textContent = '暂停'; schedule();
     }
 
-    function schedule() { clearTimeout(timer); timer = setTimeout(() => { if (running && !paused) { tick(); schedule(); } }, Math.max(65, 150 - (level - 1) * 12)); }
+    function schedule() {
+      const {baseDelay, minDelay} = difficulties[difficulty];
+      clearTimeout(timer);
+      timer = setTimeout(() => { if (running && !paused) { tick(); schedule(); } }, Math.max(minDelay, baseDelay - (level - 1) * 12));
+    }
 
     function tick() {
       direction = nextDirection;
@@ -265,7 +287,7 @@
       if (head.x === food.x && head.y === food.y) {
         score += 10; level = Math.floor(score / 50) + 1; scoreEl.textContent = score;
         if (score > best) { best = score; bestEl.textContent = best; localStorage.setItem('neon-snake-best', best); }
-        placeFood(); updateStatus('游戏中', `等级 ${level} · 能量已吸收`);
+        placeFood(); updateStatus('游戏中', gameStatus('能量已吸收'));
       } else snake.pop();
       draw();
     }
@@ -282,7 +304,7 @@
       if (!running) return;
       paused = !paused; pauseButton.textContent = paused ? '继续' : '暂停';
       if (paused) { clearTimeout(timer); updateStatus('已暂停', '按继续按钮恢复'); }
-      else { updateStatus('游戏中', `等级 ${level} · 保持专注`); schedule(); }
+      else { updateStatus('游戏中', gameStatus()); schedule(); }
     }
 
     function draw() {
@@ -315,7 +337,11 @@
     document.querySelectorAll('[data-dir]').forEach(btn => btn.addEventListener('click', () => setDirection(btn.dataset.dir)));
     wrapMode.addEventListener('change', () => {
       wrapEnabled = wrapMode.checked;
-      if (running && !paused) updateStatus('游戏中', wrapEnabled ? `穿墙模式 · 等级 ${level}` : `等级 ${level} · 保持专注`);
+      if (running && !paused) updateStatus('游戏中', gameStatus(wrapEnabled ? '穿墙模式已开启' : '保持专注'));
+    });
+    difficultySelect.addEventListener('change', () => {
+      difficulty = difficultySelect.value;
+      if (running && !paused) { updateStatus('游戏中', gameStatus('难度已切换')); schedule(); }
     });
     startButton.addEventListener('click', start); headerStartButton.addEventListener('click', start); overlayButton.addEventListener('click', () => { reset(); start(); }); pauseButton.addEventListener('click', togglePause); restartButton.addEventListener('click', () => { clearTimeout(timer); reset(); overlayTitle.textContent = '准备好了吗？'; overlayText.textContent = '使用方向键或 WASD 操控小蛇。吃到能量点后，速度会越来越快。'; overlayButton.textContent = '开始游戏'; overlay.classList.remove('hidden'); });
 
