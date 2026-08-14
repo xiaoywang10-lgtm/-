@@ -85,6 +85,8 @@
     .tip { display: flex; gap: 10px; align-items: flex-start; }
     .tip-icon { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; background: rgba(103,247,216,.10); color: var(--cyan); flex: 0 0 auto; }
     .divider { height: 1px; background: var(--line); margin: 20px 0; }
+    .mode-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; line-height: 1.45; cursor: pointer; }
+    .mode-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--cyan); cursor: pointer; flex: 0 0 auto; }
     .legend { display: grid; gap: 10px; font-size: 12px; color: var(--muted); }
     .legend-row { display: flex; align-items: center; gap: 10px; }
     .dot { width: 11px; height: 11px; border-radius: 50%; }
@@ -175,6 +177,12 @@
           <div class="tip"><span class="tip-icon">!</span><span>撞到墙壁或自己的身体，游戏立即结束。</span></div>
         </div>
         <div class="divider"></div>
+        <h3>游戏模式</h3>
+        <label class="mode-option" for="wrapMode">
+          <span>穿墙模式 <small>从边缘穿出后会在另一侧出现</small></span>
+          <input id="wrapMode" type="checkbox" role="switch" aria-label="开启穿墙模式" />
+        </label>
+        <div class="divider"></div>
         <h3>能量图例</h3>
         <div class="legend">
           <div class="legend-row"><span class="dot snake"></span>霓虹蛇身</div>
@@ -202,10 +210,12 @@
     const headerStartButton = document.getElementById('headerStartButton');
     const pauseButton = document.getElementById('pauseButton');
     const restartButton = document.getElementById('restartButton');
+    const wrapMode = document.getElementById('wrapMode');
 
-    let snake, food, direction, nextDirection, score, best, running, paused, timer, level;
+    let snake, food, direction, nextDirection, score, best, running, paused, timer, level, wrapEnabled;
     best = Number(localStorage.getItem('neon-snake-best') || 0);
     bestEl.textContent = best;
+    wrapEnabled = wrapMode.checked;
 
     function reset() {
       snake = [{x: 12, y: 12}, {x: 11, y: 12}, {x: 10, y: 12}];
@@ -244,7 +254,11 @@
     function tick() {
       direction = nextDirection;
       const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
-      const hitWall = head.x < 0 || head.x >= grid || head.y < 0 || head.y >= grid;
+      if (wrapEnabled) {
+        head.x = (head.x + grid) % grid;
+        head.y = (head.y + grid) % grid;
+      }
+      const hitWall = !wrapEnabled && (head.x < 0 || head.x >= grid || head.y < 0 || head.y >= grid);
       const hitSelf = snake.some(part => part.x === head.x && part.y === head.y);
       if (hitWall || hitSelf) return gameOver();
       snake.unshift(head);
@@ -299,6 +313,10 @@
       if (map[e.key]) { e.preventDefault(); setDirection(map[e.key]); }
     });
     document.querySelectorAll('[data-dir]').forEach(btn => btn.addEventListener('click', () => setDirection(btn.dataset.dir)));
+    wrapMode.addEventListener('change', () => {
+      wrapEnabled = wrapMode.checked;
+      if (running && !paused) updateStatus('游戏中', wrapEnabled ? `穿墙模式 · 等级 ${level}` : `等级 ${level} · 保持专注`);
+    });
     startButton.addEventListener('click', start); headerStartButton.addEventListener('click', start); overlayButton.addEventListener('click', () => { reset(); start(); }); pauseButton.addEventListener('click', togglePause); restartButton.addEventListener('click', () => { clearTimeout(timer); reset(); overlayTitle.textContent = '准备好了吗？'; overlayText.textContent = '使用方向键或 WASD 操控小蛇。吃到能量点后，速度会越来越快。'; overlayButton.textContent = '开始游戏'; overlay.classList.remove('hidden'); });
 
     reset();
